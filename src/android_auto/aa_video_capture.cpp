@@ -17,6 +17,7 @@
 #include "aa_session.hpp"
 #include "aa_media_out.hpp"
 #include "aa_mic.hpp"
+#include "aa_replay.hpp"
 #include <sys/socket.h>
 #include <sys/select.h>
 #include <sys/stat.h>
@@ -843,12 +844,106 @@ int car_night()
     return atoi(p) != 0 ? 1 : 0;
 }
 
+// A drive played back, parked (the web page's Route tab, scripts/fake_drive.py; aa_replay.hpp): while
+// /fs/ram3/nbt-aa-location-replay is there, its points go to the phone instead of the car's position, from when the file
+// appeared (or changed), as nbt_carplay does for the iPhone. Never while the car moves. The status file is the page's
+// red dot (RAM only); the log has the drive's start and end, never a position. True: the phone got a point of the drive.
+const char* const kReplayFile = "/fs/ram3/nbt-aa-location-replay";
+const char* const kReplayFactor = "/fs/ram3/nbt-aa-location-replay-factor";
+const char* const kReplayStatus = "/fs/ram3/nbt-aa-location-replay-status";
+const char* const kVehicleFile = "/fs/ram3/nbt-aa-vehicle";
+
+std::string replay_read(const char* path, size_t most)
+{
+    std::string out;
+    const int fd = open(path, O_RDONLY);
+    if (fd < 0)
+        return out;
+    char b[4096];
+    ssize_t n;
+    while (out.size() < most && (n = read(fd, b, sizeof(b))) > 0)
+        out.append(b, (size_t)n);
+    close(fd);
+    return out;
+}
+
+void replay_status(const aareplay::Player& p, const char* state, const char* why)
+{
+    const std::string text = p.status(state, why);
+    const std::string tmp = std::string(kReplayStatus) + ".tmp";
+    const int fd = open(tmp.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    if (fd < 0)
+        return;
+    const bool whole = write(fd, text.data(), text.size()) == (ssize_t)text.size();
+    close(fd);
+    if (whole)
+        rename(tmp.c_str(), kReplayStatus);
+    else
+        unlink(tmp.c_str());
+}
+
+bool car_replay(nbt::AASession& session)
+{
+    static aareplay::Player player;
+    static bool seen = false, said_end = false;
+    static time_t mtime = 0;
+    static off_t size = 0;
+    struct stat st;
+    if (stat(kReplayFile, &st) != 0) {
+        if (player.playing) {
+            player.stop();
+            replay_status(player, "stopped", "its file was removed");
+            printf("AA_LOCATION REPLAY over (its file was removed): the car's own position again\n");
+        }
+        seen = false;
+        return false;
+    }
+    const bool moves = aareplay::moving(replay_read(kVehicleFile, 16384));
+    if (!seen || st.st_mtime != mtime || st.st_size != size) {   // a new drive: from its start
+        seen = true;
+        mtime = st.st_mtime;
+        size = st.st_size;
+        said_end = false;
+        if (!player.load(replay_read(kReplayFile, 2 * 1024 * 1024), now_ms())) {
+            replay_status(player, "stopped", "no points");
+            printf("AA_LOCATION REPLAY: no points in %s\n", kReplayFile);
+            return false;
+        }
+        if (moves) {
+            player.stop();
+            replay_status(player, "stopped", "the car moves");
+            printf("AA_LOCATION REPLAY refused: the car moves\n");
+            return false;
+        }
+        printf("AA_LOCATION REPLAY: a drive of %u points, %.0f s, to the phone instead of the car's position (TEST)\n",
+               (unsigned)player.pts.size(), player.total());
+    }
+    if (!player.playing)
+        return false;
+    if (moves) {   // never while really driving
+        player.stop();
+        replay_status(player, "stopped", "the car moves");
+        printf("AA_LOCATION REPLAY over (the car moves): the car's own position again\n");
+        return false;
+    }
+    const aareplay::Fix f = player.step(now_ms(), aareplay::factor(replay_read(kReplayFactor, 32)));
+    session.postLocation(f.latE7, f.lonE7, f.speedMm, f.bearingE6, true, 0, false);
+    if (player.end && !said_end) {
+        said_end = true;
+        printf("AA_LOCATION REPLAY: the end of the drive, standing there until its file is removed\n");
+    }
+    replay_status(player, player.end ? "end" : "playing", "");
+    return true;
+}
+
 // The car's position for Android Auto (Features "Use the car's GPS for Android Auto *": boot.sh sets NBT_CAR_GPS=1;
 // Rainer Tok's, discussion 56, 2026-12-14): the plugin's line in /fs/ram3/nbt-aa-gps (aa_entry_plugin.cpp gpsLine)
 // goes to the session once a second while it is at most 30 s old; patches/nbt-aad-zz-sensor-gps.patch declares the
 // LOCATION sensor and sends it once the phone has started it.
 void car_position(nbt::AASession& session)
 {
+    if (car_replay(session))   // a drive played back, parked: its point instead of the car's
+        return;
     const int fd = open("/fs/ram3/nbt-aa-gps", O_RDONLY);
     if (fd < 0)
         return;

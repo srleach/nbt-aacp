@@ -378,7 +378,8 @@ move, the playback stops at once. The log: `location: REPLAY: a drive of N point
 limit at each change where known, `the end of the drive`, `REPLAY over (...)`; never a position. With "Use the car's
 GPS" ticked only (the feed is off without it). The web page's Route tab ([REMOTE.md](REMOTE.md)) does the same with a
 map; `nbt-aa-location-replay-factor` (0.1 to 20) makes the drive go on that much faster at once, and
-`nbt-aa-location-replay-status` has where it is, once a second, for the page (RAM only).
+`nbt-aa-location-replay-status` has where it is, once a second, for the page (RAM only). An Android phone gets the same
+drive from the Android Auto session (`src/android_auto/aa_replay.hpp`, [REMOTE.md](REMOTE.md)).
 
 ## The car's authentication chip
 

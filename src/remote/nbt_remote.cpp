@@ -1789,10 +1789,11 @@ void releaseKey(Conn* c, int key, const char* why) {
     for (size_t i = 0; i < g_conns.size(); ++i) if (g_conns[i]->held.count(key)) return;   // another page holds it too
     keyChanged(c, key, false, why);
 }
-// ---- Route Simulation (default_tabs_route_*.html): a drive played back to the iPhone, parked ----------------------------
+// ---- Route Simulation (default_tabs_route_*.html): a drive played back to the phone, parked -----------------------------
 // The page makes the drive (OSRM's route in the browser, the car has no internet) and sends it here in parts; whole, it
-// becomes nbt_carplay's REPLAY_FILE (cp_loc_feed.c), which plays it to the iPhone instead of the car's position while the
-// car stands. Its factor file sets how fast, live; its status file (once a second) is where it is, for the page's map.
+// becomes the REPLAY_FILE of nbt_carplay (cp_loc_feed.c) and of the Android Auto session (aa_replay.hpp): whichever has
+// the phone plays it to it instead of the car's position while the car stands. Its factor file sets how fast, live; its
+// status file (once a second) is where it is, for the page's map.
 #define ROUTE_FILE RAM3 "nbt-aa-location-replay"
 #define ROUTE_FACTOR RAM3 "nbt-aa-location-replay-factor"
 #define ROUTE_STATUS RAM3 "nbt-aa-location-replay-status"
@@ -1938,7 +1939,7 @@ void message(Conn* c, const Str& text) {
         c->drive += a["text"];
         if (a["last"] != "1") return;
         const bool ok = writeFile(ROUTE_FILE, c->drive);
-        say("route simulation: a drive of %u bytes %s", (unsigned)c->drive.size(), ok ? "handed to nbt_carplay" : "NOT written");
+        say("route simulation: a drive of %u bytes %s", (unsigned)c->drive.size(), ok ? "written for the phone's session" : "NOT written");
         c->drive.clear();
         if (!ok) wsSend(c, "route_error", web::Json::quote(tr("The route could not be written.")));
         routeState(c);

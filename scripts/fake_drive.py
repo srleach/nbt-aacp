@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Valentin Radu
-"""A drive played back to the iPhone, parked: the car's CarPlay then guides as if it drove (docs/CARPLAY.md).
+"""A drive played back to the phone, parked: CarPlay or Android Auto then guides as if the car drove (docs/CARPLAY.md).
 
-nbt_carplay sends the iPhone the car's position (Features "Use the car's GPS in CarPlay / Android Auto"); while
+The phone's session sends it the car's position (Features "Use the car's GPS in CarPlay / Android Auto"); while
 /fs/ram3/nbt-aa-location-replay is on the car it sends that file's points instead, in real time, and stops by itself
-when the car moves (cp_loc_feed.c). This script makes such a drive from where the car stands to a destination with
+when the car moves (nbt_carplay's cp_loc_feed.c for an iPhone, the Android Auto session's aa_replay.hpp for an Android
+phone). This script makes such a drive from where the car stands to a destination with
 OSRM's public router (router.project-osrm.org: it is sent the start and the destination) and puts it on the car.
 
   python scripts/fake_drive.py --to 45.6427,25.5887            from the car's position, OSRM's speeds
@@ -196,7 +197,7 @@ def main():
     car.run('cat > %s.tmp' % REPLAY, text.encode())
     car.run('mv %s.tmp %s' % (REPLAY, REPLAY))
     car.close()
-    print('playing: the iPhone gets these positions from now on (nbt_carplay\'s log: "location: REPLAY")')
+    print('playing: the phone gets these positions from now on (the logs: "location: REPLAY", Android Auto "AA_LOCATION REPLAY")')
     print('stop with: --stop (or by driving off, or a reboot)')
 
 

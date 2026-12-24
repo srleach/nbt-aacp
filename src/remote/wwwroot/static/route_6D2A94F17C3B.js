@@ -1,8 +1,9 @@
-// Route Simulation: a drive played back to the iPhone, parked (nbt_remote's route_* messages, nbt_carplay's replay in
-// cp_loc_feed.c). The route comes from OSRM's public router, asked by this browser (the car has no internet); the drive
+// Route Simulation: a drive played back to the phone, parked (nbt_remote's route_* messages; nbt_carplay's replay in
+// cp_loc_feed.c for an iPhone, the Android Auto session's in aa_replay.hpp for an Android phone). The route comes from
+// OSRM's public router, asked by this browser (the car has no internet); the drive
 // is made here as scripts/fake_drive.py makes it: OSRM's speed for each stretch, slower before bends, 1.5 m/s2 up and
 // 2 m/s2 down, from and to a standstill, a point a second, at 1x: the car plays it as fast as the factor says, live.
-// Its start: one picked on the map (right click; again to clear it), else where the iPhone is told it is, the simulated
+// Its start: one picked on the map (right click; again to clear it), else where the phone is told it is, the simulated
 // position while a drive is there, else the car's. Its destination: a left click.
 var route_active = false, route_map = null, route_state = null, route_plan = null, route_timer = null, route_sending = false;
 var route_from = null, route_dest = null;   // [lat, lon] picked on the map
@@ -60,7 +61,7 @@ function Route_From(pos) {
     else document.getElementById("routePlan").textContent = route_from ? "[[Start picked: now click where the drive should go.]]" :
                                                                          "[[Click the map where the drive should go.]]";
 }
-// where the iPhone is now: the simulated position while a drive is loaded, else the car's
+// where the phone is now: the simulated position while a drive is loaded, else the car's
 function Route_Here() {
     const st = route_state;
     if (!st) return null;
@@ -72,7 +73,7 @@ function Route_Km(a, b) {
     const h = Math.sin(dla / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dlo / 2) ** 2;
     return 12742 * Math.asin(Math.sqrt(h));
 }
-// where a new drive starts: the start picked, else the simulated position while a drive is loaded (the iPhone is
+// where a new drive starts: the start picked, else the simulated position while a drive is loaded (the phone is
 // there), else the car's
 function Route_Start() {
     if (route_from) return { pos: route_from, picked: true };
@@ -94,13 +95,13 @@ function Route_Show() {
         document.getElementById("routeFactorText").textContent = s.factor + "x";
     }
     if (on) route_layers.factorSeen = true;
-    if (on && s.age > 5) status.textContent = "[[No news from the car for]] " + s.age + " [[s: is CarPlay connected?]]";
+    if (on && s.age > 5) status.textContent = "[[No news from the car for]] " + s.age + " [[s: is the phone connected?]]";
     else if (on && s.state == "playing")
         status.textContent = "[[Playing]] " + Route_Time(s.t) + " / " + Route_Time(s.total) + ", " + Math.round(s.kmh) + " km/h, " + s.factor + "x";
     else if (on) status.textContent = "[[At the destination, standing there.]]";
     else if (s && s.state == "stopped" && s.why && s.why != "its file was removed")
         status.textContent = "[[Stopped]]: " + Route_Why(s.why);
-    else status.textContent = "[[Off: the iPhone gets the car's own position.]]";
+    else status.textContent = "[[Off: the phone gets the car's own position.]]";
     if (on && route_map && !route_layers.followed && s.state == "playing") {
         route_map.setView([s.lat, s.lon], Math.max(route_map.getZoom(), 14));
         route_layers.followed = true;
@@ -179,12 +180,12 @@ async function Route_Plan(lat, lon) {
         if (route_layers.line) route_map.removeLayer(route_layers.line);
         route_layers.line = L.polyline(pts, { color: "#1e90ff", weight: 5, opacity: 0.8 }).addTo(route_map);
         route_map.fitBounds(route_layers.line.getBounds(), { padding: [30, 30] });
-        // the iPhone takes a position only near its own (about 10 km, ChairPlay 2026-12-18): a start picked farther off
-        // is not followed
+        // an iPhone takes a position only near its own (about 10 km, ChairPlay 2026-12-18): a start picked farther off
+        // is not followed (an Android phone followed a jump of 20 km, car 2026-12-24)
         const here = Route_Here(), off = start.picked && here ? Route_Km(here, start.pos) : 0;
         plan.textContent = (start.picked ? "[[From the start picked]]" : start.sim ? "[[From the simulated position]]" : "[[From the car's position]]") +
                            ": " + (route.distance / 1000).toFixed(1) + " km, " + Route_Time(drive.seconds) + " at 1x" +
-                           (off > 8 ? " ([[the start is]] " + off.toFixed(0) + " [[km from where the iPhone is: it may not follow a jump that far]])" : "");
+                           (off > 8 ? " ([[the start is]] " + off.toFixed(0) + " [[km from where the phone is: it may not follow a jump that far]])" : "");
         document.getElementById("routeStart").disabled = false;
     } catch (err) {
         plan.textContent = "[[No route:]] " + err.message;

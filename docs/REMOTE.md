@@ -254,19 +254,21 @@ nbt_cluster says it uses (`/fs/ram3/nbt-cluster-layout`). Details: [CLUSTER-GUID
 
 ## Route
 
-A drive played back to the iPhone while the car stands, so that Apple Maps, Waze and the cluster's guidance can be tried in the
-garage (`static/route_6D2A94F17C3B.js`; the same as `scripts/fake_drive.py`, [CARPLAY.md](CARPLAY.md)). With Settings > Navigation >
+A drive played back to the phone while the car stands, so that Apple Maps, Waze, Google Maps and the cluster's guidance can be tried
+in the garage (`static/route_6D2A94F17C3B.js`; the same as `scripts/fake_drive.py`, [CARPLAY.md](CARPLAY.md)). An iPhone gets it
+from nbt_carplay (`src/carplay/cp_loc_feed.c`), an Android phone from the Android Auto session (`src/android_auto/aa_replay.hpp`,
+in place of the car's position it sends once a second; host-tested, the build not tried in a car yet). With Settings > Navigation >
 "Offer CarPlay / Android Auto data from vehicle's GPS" ticked (the page says so when it is not):
 
 - Click the map where to go. The route comes from OSRM's public router, asked by the browser (the car has no internet), from where the
-  iPhone is told it is: the simulated position while a drive is there, else the car's. The page makes the drive: OSRM's speed for each
+  phone is told it is: the simulated position while a drive is there, else the car's. The page makes the drive: OSRM's speed for each
   stretch of road (from its road type and limits), slower before bends (35 km/h under 45 degrees, 25 under 90, 15 sharper), 1.5 m/s²
   up and 2 m/s² down, a point a second.
-- **Start** sends it to the car (in parts: a WebSocket frame holds 16 KB) as `/fs/ram3/nbt-aa-location-replay`; nbt_carplay plays it to
-  the iPhone instead of the car's position. **Stop** removes it. Driving off ends it too.
+- **Start** sends it to the car (in parts: a WebSocket frame holds 16 KB) as `/fs/ram3/nbt-aa-location-replay`; the phone's session plays it
+  to the phone instead of the car's position. **Stop** removes it. Driving off ends it too.
 - **Speed** (0.5x to 10x) applies at once: the drive goes on that much faster, its speeds too (`nbt-aa-location-replay-factor`), to skip
   the dull stretches.
-- The red dot is the position the iPhone is given (`nbt-aa-location-replay-status`, once a second), the blue one the car's GPS.
+- The red dot is the position the phone is given (`nbt-aa-location-replay-status`, once a second), the blue one the car's GPS.
 
 Messages: `route_state` (back: `car`, `gpsOption`, `loaded`, `sim`), `route_drive` (`part`, `last`, `text`), `route_factor` (`factor`),
 `route_stop`, `route_error` back. This page loads the map (OpenStreetMap's tiles) and the route (OSRM) from the internet, from the

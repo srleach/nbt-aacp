@@ -6,6 +6,13 @@ Settings > About shows it for each slot.
 
 ## Unreleased (fork valinet/nbt-android-auto)
 
+- Route simulation for Android Auto: the web page's Route tab (and `scripts/fake_drive.py`) plays its drive to an Android
+  phone too, so Google Maps' guidance and the cluster can be tried parked. The Android Auto session sends the drive's
+  points in place of the car's position, with Navigation's "Offer CarPlay / Android Auto data from vehicle's GPS" ticked
+  only and never while the car moves, and writes the page's status (`src/android_auto/aa_replay.hpp`). The page says
+  "the phone" where it said "the iPhone" ([docs/REMOTE.md](docs/REMOTE.md)): host. Car 2026-12-24 (F11, 6WA, Pixel 9 Pro
+  XL): Google Maps followed positions written by hand into `/fs/ram3/nbt-aa-gps`, 20 km from the car and moving; this
+  build itself is not tried in the car.
 - Cluster and HUD: when the car's network restarted while guiding (ignition off for a moment, the head unit still on),
   the 6WB's cluster empties itself and we went on sending changes only, so the arrow and street stayed away till the
   route ended. Everything is drawn again 3 s after the network is back, on a 6WA too: host, not tried in the car.

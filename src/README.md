@@ -68,7 +68,7 @@ The protocol itself (version exchange, TLS, service discovery, channels) is **NB
 - [patches/nbt-aad-aa_session-video-acks.patch](../patches/) acknowledges video frames once the decoder took them (flow control).
 - [patches/nbt-aad-zz-sensor-gps.patch](../patches/), only with `NBT_CAR_GPS=1` (Features "Use the car's GPS in CarPlay /
   Android Auto"): the sensor channel declares LOCATION, NIGHT_MODE and DRIVING_STATUS, and `postLocation` sends the
-  car's position (Rainer Tok's).
+  car's position (Rainer Tok's), or parked a drive played back (`aa_replay.hpp`, the web page's Route tab).
 
 `scripts/build_all.py` applies all of this automatically and builds every program (see DEVELOPMENT.md).
 - `scripts/mbedtls_legacy_time.py` patches Mbed TLS to accept the old UTCTime format of some phone certificates.
